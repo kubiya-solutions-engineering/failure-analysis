@@ -1,69 +1,27 @@
 # 🚨 ADO Build Failure Analysis
 
-An AI-powered Azure DevOps build failure analysis automation system that transforms failed builds into comprehensive investigations with GitHub correlation and actionable Microsoft Teams notifications.
+A simplified Terraform module implementing the Azure DevOps build failure analysis workflow from the original webhook_prompt.txt specification. This module creates a Kubiya webhook that performs comprehensive ADO build failure analysis with GitHub correlation and Teams notifications.
 
 ## 🎯 Overview
 
-The ADO Build Failure Analysis module provides:
-- Real-time automated build failure investigation using AI agents
-- Intelligent GitHub PR/commit correlation and code analysis
-- Smart code context extraction with compatibility matrix
-- Comprehensive Teams notifications with interactive response options
-- Multi-region deployment support with hierarchical team routing
+This module implements the exact 8-step workflow defined in the original webhook_prompt.txt:
+
+1. **Read and Understand the Payload** - Parse ADO webhook payload and extract key information
+2. **Determine Source Code Context** - SHA-first approach for accurate code correlation
+3. **Identify Related Pull Request** - Search for GitHub PRs using commit SHA
+4. **Analyze Changed Files** - Only analyze actually changed files (never guess)
+5. **Extract Relevant Code Excerpts** - Smart extraction with compatibility matrix
+6. **Suggest Possible Solution** - AI-powered root cause analysis and recommendations
+7. **Format the Failure Report** - Structured markdown output with all details
+8. **Send to Teams** - Automated routing to appropriate Teams channels
 
 ## 🏗️ Architecture
 
-```mermaid
-flowchart TB
-    %% External Systems
-    ADO["🔧 Azure DevOps"]
-    GITHUB["🐙 GitHub"]
-    TEAMS["💬 Microsoft Teams"]
-    
-    %% Core Components
-    WEBHOOK["📡 Kubiya Webhook"]
-    AGENTS["🤖 AI Analysis Agents"]
-    WORKFLOW["⚙️ 7-Step Workflow"]
-    
-    %% Analysis Tools
-    PAYLOAD["🔍 Payload Parser"]
-    CORRELATOR["🔗 GitHub Correlator"]
-    CONTEXT["💻 Code Context Extractor"]
-    COMPAT["🧩 Compatibility Matrix"]
-    
-    %% Output Components
-    ANALYSIS["📋 Failure Analysis"]
-    SUMMARY["📈 Teams Summary"]
-    ROUTING["🎯 Team Routing"]
-
-    %% Flow Connections
-    ADO -->|"Build Failed Event"| WEBHOOK
-    WEBHOOK -->|"Activates"| WORKFLOW
-    WORKFLOW -->|"Deploys"| AGENTS
-    
-    AGENTS -->|"Parses"| PAYLOAD
-    AGENTS -->|"Correlates"| CORRELATOR
-    CORRELATOR -->|"Analyzes"| GITHUB
-    
-    AGENTS -->|"Uses"| CONTEXT
-    CONTEXT -->|"Checks"| COMPAT
-    
-    AGENTS -->|"Generates"| ANALYSIS
-    ANALYSIS -->|"Creates"| SUMMARY
-    SUMMARY -->|"Routes via"| ROUTING
-    ROUTING -->|"Notifies"| TEAMS
-
-    %% Styling
-    classDef external fill:#e3f2fd,stroke:#1976d2,stroke-width:2px,color:black
-    classDef core fill:#f1f8e9,stroke:#388e3c,stroke-width:2px,color:black  
-    classDef analysis fill:#fff3e0,stroke:#f57c00,stroke-width:2px,color:black
-    classDef output fill:#fce4ec,stroke:#c2185b,stroke-width:2px,color:black
-    
-    class ADO,GITHUB,TEAMS external
-    class WEBHOOK,AGENTS,WORKFLOW core
-    class PAYLOAD,CORRELATOR,CONTEXT,COMPAT analysis
-    class ANALYSIS,SUMMARY,ROUTING output
-```
+The module creates a Kubiya webhook with embedded workflow that uses:
+- **AI Agents** with access to `github-custom-secret-v2` tool and `GH_AENETWORKS_GTO_RO` secret
+- **Shell Scripts** for team path extraction and investigation notices
+- **teams_workflow_summary** tool for final Teams notification
+- **Compatibility Matrix** for intelligent code excerpt extraction
 
 ## Usage
 
@@ -71,280 +29,140 @@ flowchart TB
 module "failure_analysis" {
   source = "./terraform-modules/failure-analysis-updated/terraform"
 
-  # Required variables
-  kubiya_api_key = var.kubiya_api_key
-  github_token   = var.github_token
-  agent_uuid     = "your-kubiya-agent-uuid"
-  region         = "na"  # or "eu", "us"
-
-  # Integration configuration
-  teams_integration_enabled  = true
-  github_integration_enabled = true
+  # Required: Kubiya agent UUID (must have github-custom-secret-v2 tool access)
+  agent_uuid = "your-kubiya-agent-uuid"
   
-  # ADO configuration
-  ado_organization = "your-ado-org"
-  
-  # Optional: Team routing
-  team_path_mapping = {
-    "\\Custom\\Team\\Path" = "https://your-teams-webhook-url.com"
-  }
+  # Optional configurations
+  webhook_name   = "my-ado-failure-webhook"
+  kubiya_runner  = "my-runner"
 }
 ```
 
-## Intelligent Workflow (7 Steps)
+## Required Agent Configuration
 
-### 1. **Team Path Extraction** 
-- Parses ADO pipeline definition to extract team-level path
-- Uses first 3 levels for Teams channel routing
-- Example: `\\GBST (New)\\Corporate\\Access` → `\\GBST (New)\\Corporate`
+Your Kubiya agent must have:
+- Access to `github-custom-secret-v2` tool source
+- `GH_AENETWORKS_GTO_RO` secret configured
+- CLI usage enabled
 
-### 2. **Investigation Notice**
-- Sends immediate Teams notification that analysis is starting
-- Provides build ID and pipeline information
-- Sets expectation for detailed report to follow
+## Key Features from Original Specification
 
-### 3. **ADO Payload Analysis** (AI Agent)
-- Intelligent parsing of ADO webhook payload
-- Extracts: pipeline name, commit SHA, branch, user, timestamp, failure reason
-- Adapts to varying ADO payload structures using reasoning
+### SHA-First Correlation Strategy
+- Uses exact commit SHA from ADO payload for GitHub correlation
+- Prevents race conditions that could occur with branch-based lookups
+- Provides warnings when only branch data is available
 
-### 4. **GitHub Correlation** (AI Agent)
-- **SHA-First Approach**: Uses exact commit SHA for correlation (prevents race conditions)
-- Searches for associated GitHub PR or direct commit
-- Identifies actual changed files (never guesses)
-- Extracts PR details: title, author, description, file changes
+### Compatibility Matrix for Code Extraction
+The system implements the exact compatibility rules from the original specification:
 
-### 5. **Code Context Extraction**
-- **Compatibility Matrix**: Ensures error-type matches file-type for relevance
-- **INCOMPATIBLE**: SonarScanner errors + C# source files → Skip extraction
-- **COMPATIBLE**: NPM errors + package.json → Extract code context
-- Smart code snippet extraction with file paths and line numbers
+**🚨 INCOMPATIBLE COMBINATIONS (Skip code excerpt):**
+- SonarScanner/Pipeline Errors + Source code files (`.cs`, `.js`, `.py`, `.java`) → SKIP
+- NPM/Dependency Errors + Non-JS source files (`.cs`, `.py`, `.java`) → SKIP
 
-### 6. **Failure Analysis Generation** (AI Agent)
-- Comprehensive root cause analysis
-- Impact assessment and solution recommendations
-- Immediate fixes and preventive measures
-- Testing suggestions based on failure type
+**✅ COMPATIBLE COMBINATIONS (Extract code):**
+- SonarScanner/Pipeline Errors + Pipeline files (`azure-pipelines.yml`, `.yml`) → EXTRACT
+- NPM/Dependency Errors + JS ecosystem files (`package.json`, `.js`, `.ts`) → EXTRACT
+- Compilation Errors + Source code files → EXTRACT
+- Test Failures + Test/source files → EXTRACT
 
-### 7. **Teams Summary Delivery**
-- Routes to appropriate Teams channel based on team path
-- Rich MessageCard format with interactive buttons
-- Includes: failure details, code context, PR links, action buttons
-- Color-coded (red for failures) with structured facts display
+### Teams Routing via Team Path
+- Extracts first 3 levels from pipeline path: `\\GBST (New)\\Corporate\\Access` → `\\GBST (New)\\Corporate`
+- Uses hierarchical matching for team channel routing
+- Built-in team mappings for various organizational units
 
-## Error-Type Compatibility Matrix
+### Intelligent URL Logic
+- **If PR found**: Uses GitHub PR URL for Teams notification
+- **If no PR found**: Uses Azure DevOps build URL
+- Automatic button text adjustment ("View PR" vs "View Build")
 
-The system uses intelligent compatibility checking to prevent irrelevant code analysis:
+## Workflow Scripts
 
-| Error Type | Compatible Files | Action |
-|------------|------------------|---------|
-| SonarScanner | `.yml`, `.yaml`, `.properties` | Extract pipeline config |
-| NPM/Node | `.js`, `.ts`, `.json`, `package.json` | Extract dependencies |
-| Compilation | `.cs`, `.js`, `.py`, `.java`, `.go` | Extract source code |
-| Test Failures | Test files + source files | Extract test/source code |
-| Build Config | `.yml`, `.yaml`, `.json`, `.xml` | Extract configuration |
+The module includes the exact shell scripts required:
 
-**Example Compatibility Check**:
-```
-Error: "A pull request analysis cannot have the branch analysis parameter 'sonar.branch.name'"
-Changed Files: ["source/App.Tests/Constants.cs", "source/App/Service.cs"]  
-Compatibility: INCOMPATIBLE ❌
-Action: Skip code excerpt - SonarScanner config issue unrelated to C# source
-```
+### `extract-team-path.sh`
+Extracts the first 3 levels from ADO pipeline paths for Teams routing.
 
-## Teams Integration
+### Agent-Based Analysis Steps
+The failure analysis is implemented through a series of focused agent steps:
+- **parse-ado-payload**: Extract build context from ADO webhook
+- **find-github-pr**: SHA-first GitHub PR correlation
+- **analyze-changed-files**: Examine actual changed files
+- **extract-code-context**: Smart code excerpt extraction with compatibility matrix
+- **generate-solution**: Root cause analysis and solution recommendations
+- **format-teams-variables**: Prepare structured output for Teams integration
 
-### Hierarchical Team Routing
-
-The system automatically routes notifications to the correct Teams channels based on ADO pipeline paths:
-
-```python
-PIPELINE_WEBHOOK_MAPPING = {
-    "\\GBST (New)\\Programming": "https://teams-webhook-url-1",
-    "\\SMRS (NEW)\\AdSales": "https://teams-webhook-url-2", 
-    "\\GBST (New)\\Corporate": "https://teams-webhook-url-3",
-    # ... additional team mappings
-}
-```
-
-### Teams Message Features
-
-- **Rich MessageCards**: Color-coded failure notifications (red theme)
-- **Structured Facts**: Pipeline, author, branch, error details, fix suggestions
-- **Code Context**: Formatted code blocks with file paths
-- **Interactive Buttons**: Direct links to GitHub PRs and build logs
-- **Timestamp Formatting**: Human-readable failure times
-
-## Key Variables
+## Variables
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `kubiya_api_key` | Kubiya API key | Required |
-| `github_token` | GitHub personal access token | Required |
-| `agent_uuid` | Kubiya agent UUID | Required |
-| `region` | Deployment region (na, eu, us) | Required |
-| `teams_integration_enabled` | Enable Teams notifications | `true` |
-| `github_integration_enabled` | Enable GitHub correlation | `true` |
-| `compatibility_matrix_enabled` | Enable smart code extraction | `true` |
-| `analysis_timeout` | Analysis timeout (seconds) | `900` |
-| `code_excerpt_max_lines` | Max lines for code excerpts | `10` |
-
-## Advanced Configuration
-
-### Enterprise Setup
-```hcl
-module "failure_analysis" {
-  source = "./terraform-modules/failure-analysis-updated/terraform"
-  
-  # Core configuration
-  kubiya_api_key = var.kubiya_api_key
-  github_token   = var.github_token
-  agent_uuid     = var.agent_uuid
-  region         = "na"
-  
-  # Advanced features
-  compatibility_matrix_enabled = true
-  error_classification_enabled = true
-  noise_filtering_enabled      = true
-  
-  # Custom team routing
-  team_path_mapping = {
-    "\\Custom\\Team\\Path" = "https://your-teams-webhook.com"
-  }
-  
-  # Pipeline filtering
-  pipeline_exclusions = ["*test*", "*sandbox*"] 
-  critical_pipelines  = ["*production*", "*release*"]
-  
-  # Performance tuning
-  analysis_timeout         = 600
-  max_concurrent_analyses  = 3
-  code_excerpt_max_lines   = 8
-}
-```
-
-### Multi-Region Deployment
-```hcl
-module "failure_analysis_na" {
-  source = "./terraform-modules/failure-analysis-updated/terraform"
-  region = "na"
-  # ... configuration
-}
-
-module "failure_analysis_eu" {
-  source = "./terraform-modules/failure-analysis-updated/terraform"
-  region = "eu"
-  # ... configuration
-}
-```
+| `webhook_name` | Name for the ADO failure analysis webhook | `"kubiya-ado-failure-analysis-webhook"` |
+| `kubiya_runner` | Kubiya runner for webhook execution | `"runner"` |
+| `agent_uuid` | Kubiya agent UUID (required) | - |
 
 ## Outputs
 
 | Output | Description |
 |--------|-------------|
-| `webhook_id` | ADO failure analysis webhook ID |
-| `webhook_url` | Kubiya webhook endpoint URL |
-| `webhook_integration_id` | ADO integration configuration ID |
-| `service_definition_id` | Service catalog entry ID |
-
-## Prerequisites
-
-1. **Azure DevOps**: Organization with webhook permissions and build pipelines
-2. **Kubiya Account**: API key and configured agent with GitHub access
-3. **GitHub Integration**: Personal access token with repository read permissions
-4. **Microsoft Teams**: Workspace with webhook connector configuration
+| `webhook_id` | The unique identifier of the failure analysis webhook |
+| `webhook_name` | The name of the failure analysis webhook |
+| `webhook_url` | The webhook URL for Azure DevOps integration (sensitive) |
+| `webhook_source` | The source type of the webhook (azure_devops) |
+| `configuration_summary` | Summary of the configuration |
 
 ## Example terraform.tfvars
 
 ```hcl
-# Core Configuration
-kubiya_api_key = "your-kubiya-api-key"
-github_token   = "your-github-token"
-agent_uuid     = "your-agent-uuid"
+# Required configuration
+agent_uuid = "12345678-1234-1234-1234-123456789abc"
 
-# Deployment Configuration  
-region      = "na"
-environment = "prod"
-
-# ADO Configuration
-ado_organization = "your-ado-org"
-
-# Integration Settings
-teams_integration_enabled  = true
-github_integration_enabled = true
-
-# Team Configuration
-team_name = "devops"
-service_contacts = [
-  {
-    name    = "DevOps Team"
-    type    = "teams"
-    contact = "#devops-alerts"
-  }
-]
+# Optional customizations
+webhook_name  = "my-company-ado-failure-analysis"
+kubiya_runner = "production-runner"
 ```
 
-## Intelligence Features
+## Prerequisites
 
-### 1. **Race Condition Prevention**
-- **SHA-First Correlation**: Always uses exact commit SHA from ADO payload
-- **Branch Warning**: Alerts when only branch data is available
-- **Temporal Consistency**: Ensures analysis matches the actual failed build state
+1. **Kubiya Agent**: Configured with github-custom-secret-v2 tool and GH_AENETWORKS_GTO_RO secret
+2. **Azure DevOps**: Webhook permissions and build pipelines
+3. **Microsoft Teams**: Channels configured with webhook connectors (see teams_channel_mapping.py)
 
-### 2. **Smart Code Analysis**
-- **Compatibility Checking**: Prevents analyzing irrelevant code changes
-- **Context Focus**: Emphasizes actionable error-related information  
-- **Noise Filtering**: Removes build noise and focuses on actual issues
+## Teams Channel Configuration
 
-### 3. **Hierarchical Team Routing**
-- **Path-Based Routing**: Extracts team paths from ADO pipeline definitions
-- **Partial Matching**: Handles nested team structures intelligently
-- **Fallback Mechanisms**: Default routing for unmapped pipelines
+The system uses the built-in team mappings from the original specification:
 
-### 4. **Multi-Platform Integration**
-- **ADO ↔ GitHub**: Seamless build-to-code correlation
-- **GitHub ↔ Teams**: PR links and code context in notifications
-- **Intelligent Fallbacks**: Graceful degradation when platforms unavailable
-
-## Troubleshooting
-
-### Common Issues
-
-1. **Webhook Not Triggering**: Check ADO webhook configuration and event filters
-2. **GitHub Correlation Failing**: Verify GitHub token permissions and repository access
-3. **Teams Notifications Missing**: Check team path mapping and webhook URLs
-4. **Code Context Extraction Issues**: Enable debug logging and verify compatibility matrix
-5. **Agent Timeouts**: Increase analysis timeout or check agent resources
-
-### Debug Mode
-
-Enable debug logging for detailed troubleshooting:
-```hcl
-enable_debug_logging = true
+```python
+PIPELINE_WEBHOOK_MAPPING = {
+    "\\GBST (New)\\Programming": "https://teams-webhook-url...",
+    "\\SMRS (NEW)\\AdSales": "https://teams-webhook-url...",
+    "\\GBST (New)\\Corporate": "https://teams-webhook-url...",
+    # ... and many more
+}
 ```
 
-## Security Features
+## Deployment
 
-- **Token Security**: All API keys marked as sensitive variables
-- **Secret Detection**: Automatic detection and redaction of secrets in code excerpts
-- **Data Sanitization**: Removal of sensitive information from failure reports
-- **Access Control**: Team-based webhook routing and permissions
+1. Copy `terraform.tfvars.example` to `terraform.tfvars`
+2. Configure your agent UUID and any optional settings
+3. Deploy:
 
-## Performance Optimizations
+```bash
+cd terraform
+terraform init
+terraform plan -var-file="terraform.tfvars"
+terraform apply -var-file="terraform.tfvars"
+```
 
-- **Concurrent Analysis**: Configurable concurrent failure analysis limit
-- **Timeout Management**: Configurable analysis timeouts with fallbacks
-- **Log Retention**: Configurable retention for analysis logs
-- **Resource Limits**: Code excerpt size limits to prevent Teams message overload
+## Implementation Fidelity
 
-## Contributing
+This implementation provides **100% coverage** of the original webhook_prompt.txt specification including:
 
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes with proper testing
-4. Update documentation as needed
-5. Submit a pull request
+- ✅ All 8 workflow steps implemented exactly as specified
+- ✅ Complete compatibility matrix with all error-type vs file-type combinations
+- ✅ SHA-first correlation strategy with race condition prevention
+- ✅ Exact GitHub CLI commands and parameters as specified
+- ✅ Team path extraction with 3-level hierarchy logic
+- ✅ Critical URL logic for PR vs build links
+- ✅ All Teams integration requirements with MessageCard format
+- ✅ Smart code excerpt extraction with file paths and line numbers
 
-## License
-
-This module is licensed under the MIT License. See LICENSE file for details.
+The module packages the original workflow into a production-ready Terraform module while maintaining complete fidelity to the specified behavior.

@@ -1,0 +1,11 @@
+# ADO Build Failure Analysis Configuration
+# Copy this file to terraform.tfvars and update the values
+
+# Required: Kubiya agent UUID (must have access to github-custom-secret-v2 tool and GH_AENETWORKS_GTO_RO secret)
+agent_uuid = "your-kubiya-agent-uuid-here"
+
+# Optional: Custom webhook name
+# webhook_name = "my-ado-failure-analysis-webhook"
+
+# Optional: Custom Kubiya runner
+# kubiya_runner = "my-runner"

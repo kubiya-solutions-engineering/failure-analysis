@@ -1,0 +1,91 @@
+{
+  "name": "teams_workflow_summary",
+  "description": "Send comprehensive ADO build failure analysis to Microsoft Teams with PR correlation",
+  "type": "docker",
+  "image": "python:3.11-slim",
+  "with_files": [
+    {
+      "destination": "/tmp/teams_workflow_summary.py",
+      "content": "WORKFLOW_SUMMARY_SCRIPT_PLACEHOLDER"
+    },
+    {
+      "destination": "/tmp/teams_channel_mapping.py",
+      "content": "TEAMS_MAPPING_PLACEHOLDER"
+    }
+  ],
+  "content": "pip install --no-cache-dir requests && python /tmp/teams_workflow_summary.py \"$@\"",
+  "args": [
+    {
+      "name": "team_path",
+      "type": "string",
+      "required": true,
+      "description": "Team path extracted from pipeline (e.g., '\\GBST (New)\\Corporate')"
+    },
+    {
+      "name": "pr_title",
+      "type": "string",
+      "required": true,
+      "description": "PR title or build name"
+    },
+    {
+      "name": "pr_url",
+      "type": "string",
+      "required": true,
+      "description": "GitHub PR URL or ADO build URL"
+    },
+    {
+      "name": "author",
+      "type": "string",
+      "required": true,
+      "description": "PR author or build triggerer"
+    },
+    {
+      "name": "branch",
+      "type": "string",
+      "required": true,
+      "description": "Source branch name"
+    },
+    {
+      "name": "what_failed",
+      "type": "string",
+      "required": true,
+      "description": "Brief description of what failed"
+    },
+    {
+      "name": "why_failed",
+      "type": "string",
+      "required": true,
+      "description": "Detailed failure reason"
+    },
+    {
+      "name": "quick_fix_summary",
+      "type": "string",
+      "required": true,
+      "description": "Suggested solution or fix"
+    },
+    {
+      "name": "error_details",
+      "type": "string",
+      "required": false,
+      "description": "Additional error details"
+    },
+    {
+      "name": "stack_trace_url",
+      "type": "string",
+      "required": false,
+      "description": "URL to full logs or stack trace"
+    },
+    {
+      "name": "triggered_on",
+      "type": "string",
+      "required": false,
+      "description": "Timestamp when build was triggered"
+    },
+    {
+      "name": "code_excerpt",
+      "type": "string",
+      "required": false,
+      "description": "Relevant code snippet with file path and line numbers"
+    }
+  ]
+}

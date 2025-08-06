@@ -66,10 +66,12 @@ architecture:
   workflow_steps:
     - "Extract team path from ADO pipeline definition"
     - "Send initial Teams investigation notice"
-    - "Parse ADO payload and extract failure context"
-    - "Correlate with GitHub PR/commit changes"
-    - "Extract relevant code context using compatibility matrix"
-    - "Generate comprehensive failure analysis with AI"
+    - "Parse ADO payload and extract build context (Steps 1-2)"
+    - "Find related GitHub Pull Request using commit SHA (Step 3)"
+    - "Analyze actual changed files from GitHub (Step 4)"
+    - "Extract code context with compatibility matrix (Step 5)"
+    - "Generate failure analysis and solution recommendations (Step 6)"
+    - "Format variables for Teams integration (Steps 7-8)"
     - "Send detailed Teams summary to appropriate channel"
 
 intelligence_features:
@@ -169,32 +171,51 @@ workflow_details:
   step_2:
     name: "send-investigation-notice" 
     purpose: "Initial Teams notification of failure investigation"
-    script: "scripts/send-investigation-notice.sh"
+    tool: "kubiya_tools/teams/teams_investigation"
     
   step_3:
-    name: "analyze-ado-payload"
-    purpose: "AI-powered parsing of ADO webhook payload"
+    name: "parse-ado-payload"
+    purpose: "Parse ADO webhook payload and extract build failure context"
     type: "agent"
+    scope: "Steps 1-2 from webhook_prompt.txt - payload analysis and source context"
     
   step_4:
-    name: "correlate-github-changes"
-    purpose: "Find GitHub PR/commit and analyze changed files"
+    name: "find-github-pr"
+    purpose: "Identify related GitHub Pull Request using commit SHA"
     type: "agent"
+    scope: "Step 3 from webhook_prompt.txt - SHA-first PR correlation strategy"
+    tools: ["github_search", "github_pr_view", "github_pr_files"]
     
   step_5:
-    name: "extract-code-context"
-    purpose: "Smart code excerpt extraction with compatibility checking"
-    script: "scripts/extract-code-context.sh"
+    name: "analyze-changed-files"
+    purpose: "Analyze actual changed files from GitHub"
+    type: "agent"
+    scope: "Step 4 from webhook_prompt.txt - only analyze ACTUAL changed files"
+    tools: ["github_get_file"]
     
   step_6:
-    name: "generate-failure-analysis"
-    purpose: "Comprehensive failure analysis and solution recommendations"
+    name: "extract-code-context"
+    purpose: "Smart code excerpt extraction with compatibility matrix"
     type: "agent"
+    scope: "Step 5 from webhook_prompt.txt - error-type vs file-type compatibility checking"
     
   step_7:
+    name: "generate-solution"
+    purpose: "Generate failure analysis and solution recommendations"
+    type: "agent"
+    scope: "Step 6 from webhook_prompt.txt - root cause analysis and solutions"
+    
+  step_8:
+    name: "format-teams-variables"
+    purpose: "Format variables for Teams integration"
+    type: "agent"
+    scope: "Steps 7-8 from webhook_prompt.txt - prepare structured output for Teams"
+    
+  step_9:
     name: "send-teams-summary"
     purpose: "Detailed Teams notification with failure analysis"
-    tool: "kubiya_tools/failure_analysis_reporter"
+    tool: "kubiya_tools/teams/teams_workflow_summary"
+    features: ["MessageCard format", "Dynamic URL routing", "Code excerpt display", "Team path routing"]
 
 maintenance:
   - "Monitor webhook execution logs in ADO and Kubiya"

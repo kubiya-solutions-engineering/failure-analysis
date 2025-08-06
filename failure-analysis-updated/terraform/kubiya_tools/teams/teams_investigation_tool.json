@@ -1,0 +1,43 @@
+{
+  "name": "teams_investigation",
+  "description": "Send initial Teams notification that a build failure is under investigation",
+  "type": "docker",
+  "image": "python:3.11-slim",
+  "with_files": [
+    {
+      "destination": "/tmp/teams_investigation.py",
+      "content": "INVESTIGATION_SCRIPT_PLACEHOLDER"
+    },
+    {
+      "destination": "/tmp/teams_channel_mapping.py",
+      "content": "TEAMS_MAPPING_PLACEHOLDER"
+    }
+  ],
+  "content": "pip install --no-cache-dir requests && python /tmp/teams_investigation.py \"$@\"",
+  "args": [
+    {
+      "name": "team_path",
+      "type": "string",
+      "required": true,
+      "description": "Pipeline path from resource.definition.path (used to determine team)"
+    },
+    {
+      "name": "pr_title", 
+      "type": "string",
+      "required": true,
+      "description": "PR title or build name"
+    },
+    {
+      "name": "pr_url",
+      "type": "string", 
+      "required": true,
+      "description": "PR URL or build URL"
+    },
+    {
+      "name": "debug",
+      "type": "boolean",
+      "required": false,
+      "description": "Enable debug output"
+    }
+  ]
+}
