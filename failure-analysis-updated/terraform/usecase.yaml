@@ -1,0 +1,208 @@
+name: "ADO Build Failure Analysis Automation"
+description: "End-to-end automated Azure DevOps build failure analysis system with GitHub correlation, intelligent code context extraction, and Microsoft Teams integration"
+
+category: "failure-analysis"
+tags:
+  - "azure-devops"
+  - "build-failure-analysis"
+  - "automation"
+  - "github-correlation"
+  - "teams-integration"
+  - "ai-investigation"
+  - "code-context-extraction"
+
+use_cases:
+  - "Automated CI/CD pipeline failure investigation"
+  - "GitHub PR and commit correlation with ADO builds"
+  - "Intelligent error classification and root cause analysis"
+  - "Code context extraction with compatibility matrix"
+  - "Multi-team Teams notification routing"
+  - "Executive failure summaries with actionable insights"
+
+features:
+  - "AI-powered ADO payload analysis and context extraction"
+  - "Intelligent GitHub PR/commit correlation using SHA-first approach"
+  - "Smart code excerpt extraction with error-type compatibility checking"
+  - "Advanced Teams notification routing based on pipeline team paths"
+  - "Comprehensive failure analysis with root cause identification"
+  - "Interactive Teams messages with PR links and log access"
+  - "Multi-region deployment support"
+  - "Race condition prevention in code analysis"
+
+prerequisites:
+  - "Azure DevOps organization with webhook access"
+  - "Kubiya account with configured agent"
+  - "GitHub integration for repository access"
+  - "Microsoft Teams workspace with webhook configuration"
+
+configuration:
+  required_variables:
+    - "kubiya_api_key"
+    - "agent_uuid"
+    - "region"
+    - "github_token"
+  
+  optional_variables:
+    - "teams_integration_enabled"
+    - "github_integration_enabled"
+    - "analysis_timeout"
+    - "compatibility_matrix_enabled"
+    - "team_path_mapping"
+
+regions:
+  - "na"
+  - "eu"
+  - "us"
+
+architecture:
+  components:
+    - "ADO Webhook Integration"
+    - "Kubiya Workflow Engine" 
+    - "AI Analysis Agents"
+    - "GitHub Correlation System"
+    - "Code Context Extractor"
+    - "Teams Notification Router"
+  
+  workflow_steps:
+    - "Extract team path from ADO pipeline definition"
+    - "Send initial Teams investigation notice"
+    - "Parse ADO payload and extract failure context"
+    - "Correlate with GitHub PR/commit changes"
+    - "Extract relevant code context using compatibility matrix"
+    - "Generate comprehensive failure analysis with AI"
+    - "Send detailed Teams summary to appropriate channel"
+
+intelligence_features:
+  - "Error-Type vs File-Type Compatibility Matrix"
+  - "SHA-First Correlation Strategy"
+  - "Hierarchical Teams Channel Routing"
+  - "Smart Code Context Extraction"
+  - "Noise Filtering and Context Focus"
+  - "Multi-Platform Integration (ADO + GitHub + Teams)"
+
+outputs:
+  - "webhook_id: ADO failure analysis webhook identifier"
+  - "webhook_url: Kubiya workflow endpoint"
+  - "webhook_integration_id: ADO integration configuration"
+  - "service_definition_id: Service catalog entry"
+
+examples:
+  basic_usage: |
+    module "failure_analysis" {
+      source = "./terraform-modules/failure-analysis-updated/terraform"
+      
+      kubiya_api_key = var.kubiya_api_key
+      github_token   = var.github_token
+      agent_uuid     = "your-agent-uuid"
+      region         = "na"
+      
+      teams_integration_enabled = true
+      github_integration_enabled = true
+    }
+
+  multi_region: |
+    module "failure_analysis_na" {
+      source = "./terraform-modules/failure-analysis-updated/terraform"
+      region = "na"
+      # ... configuration
+    }
+    
+    module "failure_analysis_eu" {
+      source = "./terraform-modules/failure-analysis-updated/terraform"
+      region = "eu"
+      # ... configuration
+    }
+
+  enterprise_config: |
+    module "failure_analysis" {
+      source = "./terraform-modules/failure-analysis-updated/terraform"
+      
+      # Core configuration
+      kubiya_api_key = var.kubiya_api_key
+      github_token   = var.github_token
+      agent_uuid     = var.agent_uuid
+      region         = "na"
+      
+      # Advanced features
+      compatibility_matrix_enabled = true
+      error_classification_enabled = true
+      noise_filtering_enabled      = true
+      
+      # Custom team routing
+      team_path_mapping = {
+        "\\Custom\\Team\\Path" = "https://custom-webhook-url.com"
+      }
+      
+      # Pipeline filters
+      pipeline_exclusions = ["*test*", "*sandbox*"]
+      critical_pipelines  = ["*production*", "*release*"]
+      
+      # Performance tuning
+      analysis_timeout         = 600
+      max_concurrent_analyses  = 3
+      code_excerpt_max_lines   = 8
+    }
+
+troubleshooting:
+  common_issues:
+    - issue: "Webhook not triggering for ADO builds"
+      solution: "Verify ADO webhook configuration and event filters (build.complete, result=failed)"
+    
+    - issue: "GitHub correlation not working"
+      solution: "Check GitHub token permissions and repository access for the configured organization"
+    
+    - issue: "Teams notifications not appearing"
+      solution: "Verify team path mapping and webhook URLs in teams_channel_mapping.py"
+    
+    - issue: "Code context extraction failing"
+      solution: "Enable debug logging and check compatibility matrix for error-type vs file-type matching"
+    
+    - issue: "Agent timeout during analysis"
+      solution: "Increase analysis_timeout value or check agent resource allocation"
+
+workflow_details:
+  step_1:
+    name: "extract-team-path"
+    purpose: "Parse ADO pipeline path to determine Teams routing"
+    script: "scripts/extract-team-path.sh"
+    
+  step_2:
+    name: "send-investigation-notice" 
+    purpose: "Initial Teams notification of failure investigation"
+    script: "scripts/send-investigation-notice.sh"
+    
+  step_3:
+    name: "analyze-ado-payload"
+    purpose: "AI-powered parsing of ADO webhook payload"
+    type: "agent"
+    
+  step_4:
+    name: "correlate-github-changes"
+    purpose: "Find GitHub PR/commit and analyze changed files"
+    type: "agent"
+    
+  step_5:
+    name: "extract-code-context"
+    purpose: "Smart code excerpt extraction with compatibility checking"
+    script: "scripts/extract-code-context.sh"
+    
+  step_6:
+    name: "generate-failure-analysis"
+    purpose: "Comprehensive failure analysis and solution recommendations"
+    type: "agent"
+    
+  step_7:
+    name: "send-teams-summary"
+    purpose: "Detailed Teams notification with failure analysis"
+    tool: "kubiya_tools/failure_analysis_reporter"
+
+maintenance:
+  - "Monitor webhook execution logs in ADO and Kubiya"
+  - "Review analysis accuracy and adjust compatibility matrix as needed"
+  - "Update team path mappings as organizational structure changes"
+  - "Rotate API keys according to security policies"
+  - "Monitor Teams webhook response rates and update URLs as needed"
+
+version: "1.0.0"
+last_updated: "2025-01-27"
+author: "Kubiya Platform Team"
